@@ -17,6 +17,26 @@
                     des abonnées.
                 </p>
             </subsection>
+            <subsection name="Notes de version">
+                <h4>5.1.0</h4>
+                <p>
+                    Montée de version depuis la 5.0.0 : les scripts update_db_newsletter-5.0.0-5.1.0.sql et update_db_core_newsletter-5.0.0-5.1.0.sql
+                    amènent une base installée en 5.0.0 au schéma de la 5.1.0 (ils ne changent rien sur une base qui l'a déjà) :
+                </p>
+                <ul>
+                    <li>la colonne template_file_key de newsletter_template est renommée template_name. Un modèle est désormais le nom d'un fichier
+                        du dossier WEB-INF/templates/skin/plugins/newsletter/templates. Un modèle téléversé depuis le back office de la 5.0.0
+                        (stocké dans core_file) ne peut plus être rendu : copier son contenu dans un fichier de ce dossier, puis choisir ce
+                        fichier dans l'écran de modification du modèle, qui signale le modèle comme manquant jusque-là ;</li>
+                    <li>les colonnes status et date_status_update de newsletter_subscriber_details (suspension d'un abonné) et editor de
+                        newsletter_properties (éditeur de composition, grapesjs par défaut) sont ajoutées ;</li>
+                    <li>la fonctionnalité NEWSLETTER_SUBSCRIBER_MANAGEMENT (gestion des abonnés de toutes les lettres) et le tableau de bord des
+                        abonnements en attente sont déclarés. La montée de version ne les attribue à personne : attribuer la fonctionnalité aux
+                        administrateurs qui en ont besoin, et les permissions du type de ressource NEWSLETTER_SUBSCRIBER dans un rôle. Le tableau
+                        de bord n'est montré qu'aux détenteurs de la fonctionnalité. Les abonnés d'une lettre restent gérés avec la
+                        fonctionnalité NEWSLETTER_MANAGEMENT.</li>
+                </ul>
+            </subsection>
         </section>
     </body>
 </document>

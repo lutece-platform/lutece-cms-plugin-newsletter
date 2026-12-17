@@ -17,6 +17,25 @@
                     of subscribers.
                 </p>
             </subsection>
+            <subsection name="Release notes">
+                <h4>5.1.0</h4>
+                <p>
+                    Upgrade from 5.0.0: the scripts update_db_newsletter-5.0.0-5.1.0.sql and update_db_core_newsletter-5.0.0-5.1.0.sql bring a
+                    database installed with 5.0.0 to the schema of 5.1.0 (they change nothing on a database that already has it):
+                </p>
+                <ul>
+                    <li>the column template_file_key of newsletter_template is renamed template_name. A template is now the name of a file of the
+                        folder WEB-INF/templates/skin/plugins/newsletter/templates. A template uploaded from the back office of 5.0.0 (stored in
+                        core_file) can no longer be rendered: copy its content into a file of that folder, then choose that file in the
+                        modification screen of the template, which shows the template as missing until then;</li>
+                    <li>the columns status and date_status_update of newsletter_subscriber_details (suspension of a subscriber) and editor of
+                        newsletter_properties (composition editor, grapesjs by default) are added;</li>
+                    <li>the feature NEWSLETTER_SUBSCRIBER_MANAGEMENT (management of the subscribers of all the newsletters) and the dashboard of
+                        the pending subscriptions are declared. The upgrade grants them to nobody: assign the feature to the administrators who
+                        need it, and the permissions of the resource type NEWSLETTER_SUBSCRIBER in a role. The dashboard is only shown to the
+                        holders of the feature. The subscribers of one newsletter are still managed with the feature NEWSLETTER_MANAGEMENT.</li>
+                </ul>
+            </subsection>
         </section>
     </body>
 </document>
