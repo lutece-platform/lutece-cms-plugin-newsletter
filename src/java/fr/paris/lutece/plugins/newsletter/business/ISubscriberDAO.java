@@ -97,6 +97,17 @@ public interface ISubscriberDAO
     Subscriber selectByEmail( String strEmail, Plugin plugin );
 
     /**
+     * Finds the identifiers of every subscriber having this email: the table has no unique constraint on the email, so there may be several
+     *
+     * @param strEmail
+     *            the subscriber's email
+     * @param plugin
+     *            the Plugin
+     * @return the identifiers, in increasing order, empty if none
+     */
+    List<Integer> selectIdsByEmail( String strEmail, Plugin plugin );
+
+    /**
      * loads the list of subscribers for a newsletter
      *
      * @param nNewsLetterId

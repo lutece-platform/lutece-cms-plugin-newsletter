@@ -60,6 +60,7 @@ public class SubscriberDAO implements ISubscriberDAO
     private static final String SQL_QUERY_SELECT = "SELECT email, status, date_status_update FROM newsletter_subscriber_details WHERE id_subscriber = ? ";
     private static final String SQL_QUERY_SELECT_ALL = "SELECT id_subscriber, email, status, date_status_update FROM newsletter_subscriber_details ";
     private static final String SQL_QUERY_SELECT_SUBSCRIBERS_LIST = "SELECT id_subscriber , email FROM newsletter_subscriber_details ";
+    private static final String SQL_QUERY_SELECT_IDS_BY_EMAIL = "SELECT id_subscriber FROM newsletter_subscriber_details WHERE email = ? ORDER BY id_subscriber";
     private static final String SQL_QUERY_SELECT_BY_EMAIL = "SELECT id_subscriber , email, status, date_status_update FROM newsletter_subscriber_details WHERE email = ? ";
     private static final String SQL_QUERY_SELECT_SUBSCRIBERS_BY_NEWSLETTER = "SELECT a.id_subscriber , a.email, b.confirmed, b.date_subscription FROM newsletter_subscriber_details a, newsletter_subscriber b WHERE a.id_subscriber = b.id_subscriber AND b.id_newsletter = ? AND b.confirmed = 1 AND a.status = 1 ";
     private static final String SQL_QUERY_SELECT_SUBSCRIBERS_FOR_SENDING = " SELECT a.id_subscriber , a.email, b.confirmed, b.date_subscription FROM newsletter_subscriber_details a, newsletter_subscriber b WHERE a.id_subscriber = b.id_subscriber AND b.id_newsletter = ? AND a.email LIKE ? AND confirmed = 1 AND a.status = 1 ORDER BY a.email LIMIT ? OFFSET ? ";
@@ -254,6 +255,28 @@ public class SubscriberDAO implements ISubscriberDAO
         }
 
         return subscriber;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public List<Integer> selectIdsByEmail( String strEmail, Plugin plugin )
+    {
+        List<Integer> listIds = new ArrayList<>( );
+
+        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_SELECT_IDS_BY_EMAIL, plugin ) )
+        {
+            daoUtil.setString( 1, strEmail.toLowerCase( ) );
+            daoUtil.executeQuery( );
+
+            while ( daoUtil.next( ) )
+            {
+                listIds.add( daoUtil.getInt( 1 ) );
+            }
+        }
+
+        return listIds;
     }
 
     /**

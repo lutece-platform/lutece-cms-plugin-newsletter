@@ -128,6 +128,21 @@ public final class SubscriberHome
     }
 
     /**
+     * Returns the identifiers of every subscriber having this email. The email is not unique in the table: an unsubscription by email must
+     * handle all of them, not only the first one
+     *
+     * @param strEmail
+     *            the subscriber's email
+     * @param plugin
+     *            the plugin
+     * @return the identifiers, empty if none
+     */
+    public static List<Integer> findIdsByEmail( String strEmail, Plugin plugin )
+    {
+        return _dao.selectIdsByEmail( strEmail, plugin );
+    }
+
+    /**
      * loads the list of subscribers for a newsletter
      *
      * @param nNewsLetterId

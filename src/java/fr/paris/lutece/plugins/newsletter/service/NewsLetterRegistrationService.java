@@ -370,21 +370,22 @@ public class NewsLetterRegistrationService
         // strNewsletterId cannot be null (exception already thrown by SiteMessageService)
         int nNewsletterId = Integer.parseInt( strNewsletterId );
         Plugin plugin = PluginService.getPlugin( NewsletterPlugin.PLUGIN_NAME );
-        Subscriber subscriber = SubscriberHome.findByEmail( strEmail, plugin );
         NewsLetter newsletter = NewsLetterHome.findByPrimaryKey( nNewsletterId, plugin );
 
-        if ( ( subscriber != null ) && ( newsletter != null ) )
+        if ( newsletter != null )
         {
-            int nSubscriberId = subscriber.getId( );
-
-            if ( NewsLetterHome.findRegistration( nNewsletterId, nSubscriberId, plugin ) )
+            // Every subscriber of the e-mail: a duplicate left registered would keep receiving the newsletter
+            for ( int nSubscriberId : SubscriberHome.findIdsByEmail( strEmail, plugin ) )
             {
-                NewsLetterHome.removeSubscriber( nNewsletterId, nSubscriberId, plugin );
-            }
+                if ( NewsLetterHome.findRegistration( nNewsletterId, nSubscriberId, plugin ) )
+                {
+                    NewsLetterHome.removeSubscriber( nNewsletterId, nSubscriberId, plugin );
+                }
 
-            if ( SubscriberHome.findNewsLetters( nSubscriberId, plugin ) == 0 )
-            {
-                SubscriberHome.remove( nSubscriberId, plugin );
+                if ( SubscriberHome.findNewsLetters( nSubscriberId, plugin ) == 0 )
+                {
+                    SubscriberHome.remove( nSubscriberId, plugin );
+                }
             }
         }
 

@@ -2181,17 +2181,18 @@ public class NewsletterJspBean extends MVCAdminJspBean
      */
     private void importSubscriber( int nNewsletterId, String strEmail, boolean bImportDelete, Timestamp tToday )
     {
-        Subscriber subscriber = SubscriberHome.findByEmail( strEmail, getPlugin( ) );
-
         if ( bImportDelete )
         {
-            if ( subscriber != null )
+            // Every subscriber of the e-mail: a duplicate left registered would keep receiving the newsletter
+            for ( int nSubscriberId : SubscriberHome.findIdsByEmail( strEmail, getPlugin( ) ) )
             {
-                NewsLetterHome.removeSubscriber( nNewsletterId, subscriber.getId( ), getPlugin( ) );
+                NewsLetterHome.removeSubscriber( nNewsletterId, nSubscriberId, getPlugin( ) );
             }
 
             return;
         }
+
+        Subscriber subscriber = SubscriberHome.findByEmail( strEmail, getPlugin( ) );
 
         if ( subscriber == null )
         {
