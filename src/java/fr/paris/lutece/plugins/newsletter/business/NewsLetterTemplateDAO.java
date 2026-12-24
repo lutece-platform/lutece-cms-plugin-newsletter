@@ -39,6 +39,7 @@ import fr.paris.lutece.util.sql.DAOUtil;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Named;
 
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -56,8 +57,7 @@ public class NewsLetterTemplateDAO implements INewsLetterTemplateDAO
     private static final String SQL_QUERY_SELECT = "SELECT id_template, description, template_name, picture_file_key, workgroup_key, topic_type, sections FROM newsletter_template WHERE id_template = ? ";
     private static final String SQL_QUERY_SELECT_TEMPLATES_IDS_BY_TYPE = "SELECT id_template, description  FROM newsletter_template WHERE topic_type = ?";
     private static final String SQL_QUERY_SELECT_TEMPLATES_BY_TYPE = "SELECT id_template, description, template_name, picture_file_key, workgroup_key, topic_type, sections FROM newsletter_template WHERE topic_type= ?";
-    private static final String SQL_QUERY_INSERT = "INSERT INTO newsletter_template ( id_template, description, template_name, picture_file_key, workgroup_key, topic_type, sections ) VALUES ( ?, ?, ?, ?, ?, ?, ? )";
-    private static final String SQL_QUERY_NEW_PRIMARY_KEY = "SELECT max( id_template ) FROM newsletter_template";
+    private static final String SQL_QUERY_INSERT = "INSERT INTO newsletter_template ( description, template_name, picture_file_key, workgroup_key, topic_type, sections ) VALUES ( ?, ?, ?, ?, ?, ? )";
     private static final String SQL_QUERY_UPDATE = "UPDATE newsletter_template SET description = ?, template_name = ?, picture_file_key = ?, workgroup_key = ?, topic_type = ?, sections = ? WHERE id_template = ?";
     private static final String SQL_QUERY_DELETE = "DELETE FROM newsletter_template WHERE id_template = ? ";
 
@@ -148,19 +148,21 @@ public class NewsLetterTemplateDAO implements INewsLetterTemplateDAO
     @Override
     public void insert( NewsLetterTemplate newsletter, Plugin plugin )
     {
-        newsletter.setId( newPrimaryKey( plugin ) );
-
-        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_INSERT, plugin ) )
+        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_INSERT, Statement.RETURN_GENERATED_KEYS, plugin ) )
         {
-            daoUtil.setInt( 1, newsletter.getId( ) );
-            daoUtil.setString( 2, newsletter.getDescription( ) );
-            daoUtil.setString( 3, newsletter.getTemplateName( ) );
-            daoUtil.setString( 4, newsletter.getPictureKey( ) );
-            daoUtil.setString( 5, newsletter.getWorkgroup( ) );
-            daoUtil.setString( 6, newsletter.getTopicType( ) );
-            daoUtil.setInt( 7, newsletter.getSectionNumber( ) );
+            daoUtil.setString( 1, newsletter.getDescription( ) );
+            daoUtil.setString( 2, newsletter.getTemplateName( ) );
+            daoUtil.setString( 3, newsletter.getPictureKey( ) );
+            daoUtil.setString( 4, newsletter.getWorkgroup( ) );
+            daoUtil.setString( 5, newsletter.getTopicType( ) );
+            daoUtil.setInt( 6, newsletter.getSectionNumber( ) );
 
             daoUtil.executeUpdate( );
+
+            if ( daoUtil.nextGeneratedKey( ) )
+            {
+                newsletter.setId( daoUtil.getGeneratedKeyInt( 1 ) );
+            }
         }
     }
 
@@ -277,27 +279,5 @@ public class NewsLetterTemplateDAO implements INewsLetterTemplateDAO
         }
 
         return list;
-    }
-
-    /**
-     * Calculate a new primary key to add a new NewsletterTemplate
-     *
-     * @param plugin
-     *            the plugin
-     * @return The new key.
-     */
-    private int newPrimaryKey( Plugin plugin )
-    {
-        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_NEW_PRIMARY_KEY, plugin ) )
-        {
-            daoUtil.executeQuery( );
-
-            int nKey = 1;
-            if ( daoUtil.next( ) )
-            {
-                nKey = daoUtil.getInt( 1 ) + 1;
-            }
-            return nKey;
-        }
     }
 }

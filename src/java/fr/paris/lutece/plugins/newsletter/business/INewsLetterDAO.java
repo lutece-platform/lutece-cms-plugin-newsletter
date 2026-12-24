@@ -112,15 +112,6 @@ public interface INewsLetterDAO
     boolean checkLinkedPortlet( int nIdNewsletter );
 
     /**
-     * Generate a new primary key to add a newsletter
-     * 
-     * @param plugin
-     *            the Plugin
-     * @return the new key
-     */
-    int newPrimaryKey( Plugin plugin );
-
-    /**
      * Select the list of the newsletters available
      * 
      * @param plugin

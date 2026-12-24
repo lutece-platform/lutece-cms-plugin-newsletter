@@ -38,6 +38,7 @@ import fr.paris.lutece.util.sql.DAOUtil;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Named;
 
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -48,11 +49,10 @@ import java.util.List;
 @Named( "newsletter.newsletterTopicDao" )
 public class NewsletterTopicDao implements INewsletterTopicDAO
 {
-    private static final String SQL_QUERY_NEW_PRIMARY_KEY = " SELECT MAX(id_topic) FROM newsletter_topic ";
     private static final String SQL_QUERY_SELECT = " SELECT id_topic, id_newsletter, topic_type, title, topic_order, section FROM newsletter_topic WHERE id_topic = ? ";
     private static final String SQL_QUERY_SELECT_ALL_BY_ID_NEWSLETTER = " SELECT id_topic, id_newsletter, topic_type, title, topic_order, section FROM newsletter_topic WHERE id_newsletter = ? ORDER BY section, topic_order asc ";
     private static final String SQL_QUERY_SELECT_ALL_BY_ID_NEWSLETTER_AND_ORDER = " SELECT id_topic, id_newsletter, topic_type, title, topic_order, section FROM newsletter_topic WHERE id_newsletter = ? AND topic_order = ? AND section = ? ";
-    private static final String SQL_QUERY_INSERT = " INSERT INTO newsletter_topic (id_topic, id_newsletter, topic_type, title, topic_order, section) VALUES (?,?,?,?,?,?) ";
+    private static final String SQL_QUERY_INSERT = " INSERT INTO newsletter_topic (id_newsletter, topic_type, title, topic_order, section) VALUES (?,?,?,?,?) ";
     private static final String SQL_QUERY_UPDATE = " UPDATE newsletter_topic SET id_newsletter = ?, topic_type = ?, title = ?, topic_order = ?, section = ? WHERE id_topic = ? ";
     private static final String SQL_QUERY_DELETE = " DELETE FROM newsletter_topic WHERE id_topic = ? ";
     private static final String SQL_QUERY_UPDATE_ORDER = " UPDATE newsletter_topic SET topic_order = ? WHERE id_topic = ? ";
@@ -95,17 +95,19 @@ public class NewsletterTopicDao implements INewsletterTopicDAO
     @Override
     public void insert( NewsletterTopic newsletterTopic, Plugin plugin )
     {
-        newsletterTopic.setId( newPrimaryKey( plugin ) );
-
-        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_INSERT, plugin ) )
+        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_INSERT, Statement.RETURN_GENERATED_KEYS, plugin ) )
         {
-            daoUtil.setInt( 1, newsletterTopic.getId( ) );
-            daoUtil.setInt( 2, newsletterTopic.getIdNewsletter( ) );
-            daoUtil.setString( 3, newsletterTopic.getTopicTypeCode( ) );
-            daoUtil.setString( 4, newsletterTopic.getTitle( ) );
-            daoUtil.setInt( 5, newsletterTopic.getOrder( ) );
-            daoUtil.setInt( 6, newsletterTopic.getSection( ) );
+            daoUtil.setInt( 1, newsletterTopic.getIdNewsletter( ) );
+            daoUtil.setString( 2, newsletterTopic.getTopicTypeCode( ) );
+            daoUtil.setString( 3, newsletterTopic.getTitle( ) );
+            daoUtil.setInt( 4, newsletterTopic.getOrder( ) );
+            daoUtil.setInt( 5, newsletterTopic.getSection( ) );
             daoUtil.executeUpdate( );
+
+            if ( daoUtil.nextGeneratedKey( ) )
+            {
+                newsletterTopic.setId( daoUtil.getGeneratedKeyInt( 1 ) );
+            }
         }
     }
 
@@ -283,28 +285,6 @@ public class NewsletterTopicDao implements INewsletterTopicDAO
         {
             daoUtil.setInt( 1, nIdNewsletter );
             daoUtil.executeUpdate( );
-        }
-    }
-
-    /**
-     * Get a new primary key
-     *
-     * @param plugin
-     *            the plugin
-     * @return A new primary key
-     */
-    private int newPrimaryKey( Plugin plugin )
-    {
-        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_NEW_PRIMARY_KEY, plugin ) )
-        {
-            daoUtil.executeQuery( );
-
-            int nId = 1;
-            if ( daoUtil.next( ) )
-            {
-                nId = daoUtil.getInt( 1 ) + 1;
-            }
-            return nId;
         }
     }
 }

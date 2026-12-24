@@ -8,7 +8,7 @@
 
 DROP TABLE IF EXISTS newsletter_description;
 CREATE TABLE newsletter_description (
-  id_newsletter INT DEFAULT '0' NOT NULL,
+  id_newsletter INT AUTO_INCREMENT NOT NULL,
   date_last_send TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
   name VARCHAR(50) DEFAULT NULL,
   description LONG VARCHAR DEFAULT NULL,
@@ -32,7 +32,7 @@ CREATE TABLE newsletter_description (
 
 DROP TABLE IF EXISTS newsletter_template;
 CREATE TABLE newsletter_template (
-  id_template INT DEFAULT '0' NOT NULL,
+  id_template INT AUTO_INCREMENT NOT NULL,
   description VARCHAR(50) DEFAULT NULL,
   template_name VARCHAR(100) DEFAULT NULL,
   picture_file_key VARCHAR(100) DEFAULT NULL,
@@ -49,7 +49,7 @@ CREATE TABLE newsletter_template (
 
 DROP TABLE IF EXISTS newsletter_sending;
 CREATE TABLE newsletter_sending (
-  id_sending INT DEFAULT '0' NOT NULL,
+  id_sending INT AUTO_INCREMENT NOT NULL,
   id_newsletter INT DEFAULT '0' NOT NULL,
   date_sending TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
   subscriber_count INT DEFAULT '0' NOT NULL,
@@ -65,7 +65,7 @@ CREATE TABLE newsletter_sending (
 
 DROP TABLE IF EXISTS newsletter_subscriber_details;
 CREATE TABLE newsletter_subscriber_details (
-  id_subscriber INT DEFAULT '0' NOT NULL,
+  id_subscriber INT AUTO_INCREMENT NOT NULL,
   email VARCHAR(100) DEFAULT NULL,
   PRIMARY KEY (id_subscriber)
 );
@@ -115,7 +115,7 @@ CREATE TABLE newsletter_properties (
 
 DROP TABLE IF EXISTS newsletter_topic;
 CREATE TABLE newsletter_topic (
-  id_topic INT,
+  id_topic INT AUTO_INCREMENT NOT NULL,
   id_newsletter INT NOT NULL,
   topic_type VARCHAR(100) NOT NULL,
   title VARCHAR(255) DEFAULT '',

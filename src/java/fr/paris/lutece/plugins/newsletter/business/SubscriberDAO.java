@@ -38,6 +38,7 @@ import fr.paris.lutece.util.sql.DAOUtil;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Named;
 
+import java.sql.Statement;
 import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -55,7 +56,7 @@ import org.apache.commons.lang3.StringUtils;
 @Named( "newsletter.subscriberDAO" )
 public class SubscriberDAO implements ISubscriberDAO
 {
-    private static final String SQL_QUERY_INSERT = "INSERT INTO newsletter_subscriber_details ( id_subscriber , email ) VALUES ( ?, ? )";
+    private static final String SQL_QUERY_INSERT = "INSERT INTO newsletter_subscriber_details ( email ) VALUES ( ? )";
     private static final String SQL_QUERY_DELETE = "DELETE FROM newsletter_subscriber_details WHERE id_subscriber = ? ";
     private static final String SQL_QUERY_SELECT = "SELECT email, status, date_status_update FROM newsletter_subscriber_details WHERE id_subscriber = ? ";
     private static final String SQL_QUERY_SELECT_ALL = "SELECT id_subscriber, email, status, date_status_update FROM newsletter_subscriber_details ";
@@ -67,7 +68,6 @@ public class SubscriberDAO implements ISubscriberDAO
     private static final String SQL_QUERY_SELECT_SUBSCRIBERS = " SELECT a.id_subscriber , a.email, b.confirmed, b.date_subscription, a.status FROM newsletter_subscriber_details a, newsletter_subscriber b WHERE a.id_subscriber = b.id_subscriber AND b.id_newsletter = ? AND a.email LIKE ? ORDER BY a.email LIMIT ? OFFSET ? ";
     private static final String SQL_QUERY_COUNT_NEWSLETTERS_BY_SUBSCRIBER = "SELECT count(*) FROM newsletter_subscriber where id_subscriber = ? ";
     private static final String SQL_QUERY_CHECK_PRIMARY_KEY = "SELECT id_subscriber FROM newsletter_subscriber_details WHERE id_subscriber = ?";
-    private static final String SQL_QUERY_NEW_PRIMARY_KEY = "SELECT max(id_subscriber) FROM newsletter_subscriber_details ";
     private static final String SQL_QUERY_UPDATE_STATUS = "UPDATE newsletter_subscriber_details SET status = ?, date_status_update = ? WHERE id_subscriber = ? AND status <> ? ";
     private static final String SQL_QUERY_SELECT_IDS_BY_FILTER = "SELECT a.id_subscriber FROM newsletter_subscriber_details a WHERE EXISTS ( SELECT 1 FROM newsletter_subscriber b WHERE b.id_subscriber = a.id_subscriber AND b.id_newsletter IN ( {0} ) ";
     private static final String SQL_FILTER_NEWSLETTER = " AND b.id_newsletter = ? ";
@@ -96,14 +96,15 @@ public class SubscriberDAO implements ISubscriberDAO
      */
     public void insert( Subscriber subscriber, Plugin plugin )
     {
-        int nNewPrimaryKey = newPrimaryKey( plugin );
-        subscriber.setId( nNewPrimaryKey );
-
-        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_INSERT, plugin ) )
+        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_INSERT, Statement.RETURN_GENERATED_KEYS, plugin ) )
         {
-            daoUtil.setInt( 1, subscriber.getId( ) );
-            daoUtil.setString( 2, subscriber.getEmail( ) );
+            daoUtil.setString( 1, subscriber.getEmail( ) );
             daoUtil.executeUpdate( );
+
+            if ( daoUtil.nextGeneratedKey( ) )
+            {
+                subscriber.setId( daoUtil.getGeneratedKeyInt( 1 ) );
+            }
         }
     }
 
@@ -172,28 +173,6 @@ public class SubscriberDAO implements ISubscriberDAO
             daoUtil.executeQuery( );
 
             return daoUtil.next( );
-        }
-    }
-
-    /**
-     * Generates a new primary key
-     *
-     * @param plugin
-     *            the Plugin
-     * @return the new primary key
-     */
-    int newPrimaryKey( Plugin plugin )
-    {
-        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_NEW_PRIMARY_KEY, plugin ) )
-        {
-            daoUtil.executeQuery( );
-
-            int nKey = 1;
-            if ( daoUtil.next( ) )
-            {
-                nKey = daoUtil.getInt( 1 ) + 1;
-            }
-            return nKey;
         }
     }
 

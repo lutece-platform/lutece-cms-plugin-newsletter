@@ -41,6 +41,7 @@ import fr.paris.lutece.util.sql.DAOUtil;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Named;
 
+import java.sql.Statement;
 import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -63,7 +64,7 @@ public class NewsLetterDAO implements INewsLetterDAO
     private static final String SQL_QUERY_COUNT_SUBSCRIBERS_BY_NEWSLETTER = "SELECT a.id_newsletter, COUNT(*), SUM( CASE WHEN a.confirmed = 1 THEN 1 ELSE 0 END ) FROM newsletter_subscriber a, newsletter_subscriber_details b WHERE a.id_subscriber = b.id_subscriber GROUP BY a.id_newsletter";
     private static final String SQL_QUERY_COUNT_SUBSCRIBERS_OF_NEWSLETTER = "SELECT COUNT(*), SUM( CASE WHEN a.confirmed = 1 THEN 1 ELSE 0 END ) FROM newsletter_subscriber a, newsletter_subscriber_details b WHERE a.id_subscriber = b.id_subscriber AND a.id_newsletter = ? ";
     private static final String SQL_QUERY_UPDATE = "UPDATE newsletter_description SET name = ?, description = ?, date_last_send = ?, html = ?, id_newsletter_template = ?, workgroup_key = ? , unsubscribe = ? ,sender_mail = ? ,sender_name = ? , test_recipients = ?, test_subject = ?, nb_sections = ? WHERE id_newsletter = ? ";
-    private static final String SQL_QUERY_INSERT = "INSERT INTO newsletter_description ( id_newsletter , name, description, date_last_send, html, id_newsletter_template, workgroup_key, unsubscribe, sender_mail, sender_name, test_recipients , test_subject, nb_sections ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ? , ?, ?, ?, ?, ? )";
+    private static final String SQL_QUERY_INSERT = "INSERT INTO newsletter_description ( name, description, date_last_send, html, id_newsletter_template, workgroup_key, unsubscribe, sender_mail, sender_name, test_recipients , test_subject, nb_sections ) VALUES ( ?, ?, ?, ?, ?, ?, ? , ?, ?, ?, ?, ? )";
     private static final String SQL_QUERY_INSERT_SUBSCRIBER = "INSERT INTO newsletter_subscriber ( id_newsletter , id_subscriber, date_subscription, confirmed ) VALUES ( ?, ?, ?, ? )";
     private static final String SQL_QUERY_VALIDATE_SUBSCRIBER = "UPDATE newsletter_subscriber SET confirmed = 1 WHERE id_newsletter = ? AND id_subscriber = ?";
     private static final String SQL_QUERY_DELETE = "DELETE FROM newsletter_description WHERE id_newsletter = ? ";
@@ -71,7 +72,6 @@ public class NewsLetterDAO implements INewsLetterDAO
     private static final String SQL_QUERY_DELETE_OLD_FROM_SUBSCRIBER = "DELETE FROM newsletter_subscriber WHERE date_subscription < ? and confirmed = ? ";
     private static final String SQL_QUERY_CHECK_PRIMARY_KEY = "SELECT id_newsletter FROM newsletter_description WHERE id_newsletter = ?";
     private static final String SQL_QUERY_CHECK_LINKED_PORTLET = "SELECT id_newsletter FROM  newsletter_portlet_subscribe WHERE id_newsletter = ?";
-    private static final String SQL_QUERY_NEW_PRIMARY_KEY = "SELECT max(id_newsletter) FROM newsletter_description ";
     private static final String SQL_QUERY_CHECK_IS_REGISTERED = "SELECT id_newsletter FROM newsletter_subscriber WHERE id_newsletter = ? AND id_subscriber = ? ";
     private static final String SQL_QUERY_CHECK_IS_TEMPLATE_USED = "SELECT id_newsletter FROM newsletter_description WHERE id_newsletter_template = ? ";
     private static final String SQL_QUERY_DELETE_UNUSED_EMAIL = "DELETE FROM newsletter_subscriber_details WHERE id_subscriber NOT IN (SELECT id_subscriber FROM newsletter_subscriber)";
@@ -84,13 +84,9 @@ public class NewsLetterDAO implements INewsLetterDAO
     @Override
     public void insert( NewsLetter newsLetter, Plugin plugin )
     {
-        int nNewPrimaryKey = newPrimaryKey( plugin );
-        newsLetter.setId( nNewPrimaryKey );
-
-        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_INSERT, plugin ) )
+        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_INSERT, Statement.RETURN_GENERATED_KEYS, plugin ) )
         {
             int nIndex = 1;
-            daoUtil.setInt( nIndex++, newsLetter.getId( ) );
             daoUtil.setString( nIndex++, newsLetter.getName( ) );
             daoUtil.setString( nIndex++, newsLetter.getDescription( ) );
             daoUtil.setTimestamp( nIndex++, newsLetter.getDateLastSending( ) );
@@ -105,6 +101,11 @@ public class NewsLetterDAO implements INewsLetterDAO
             daoUtil.setInt( nIndex, newsLetter.getNbSections( ) );
 
             daoUtil.executeUpdate( );
+
+            if ( daoUtil.nextGeneratedKey( ) )
+            {
+                newsLetter.setId( daoUtil.getGeneratedKeyInt( 1 ) );
+            }
         }
     }
 
@@ -211,26 +212,6 @@ public class NewsLetterDAO implements INewsLetterDAO
             daoUtil.executeQuery( );
 
             return daoUtil.next( );
-        }
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public int newPrimaryKey( Plugin plugin )
-    {
-        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_NEW_PRIMARY_KEY, plugin ) )
-        {
-            daoUtil.executeQuery( );
-
-            int nKey = 1;
-            if ( daoUtil.next( ) )
-            {
-                nKey = daoUtil.getInt( 1 ) + 1;
-            }
-
-            return nKey;
         }
     }
 

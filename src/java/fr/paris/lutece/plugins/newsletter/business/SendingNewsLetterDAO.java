@@ -38,6 +38,7 @@ import fr.paris.lutece.util.sql.DAOUtil;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Named;
 
+import java.sql.Statement;
 import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -51,14 +52,13 @@ import java.util.Map;
 @Named( "newsletter.sendingNewsLetterDAO" )
 public class SendingNewsLetterDAO implements ISendingNewsLetterDAO
 {
-    private static final String SQL_QUERY_INSERT = "INSERT INTO newsletter_sending ( id_sending, id_newsletter , date_sending, subscriber_count, html, email_subject ) VALUES ( ?, ?, ?, ?, ?, ? )";
+    private static final String SQL_QUERY_INSERT = "INSERT INTO newsletter_sending ( id_newsletter , date_sending, subscriber_count, html, email_subject ) VALUES ( ?, ?, ?, ?, ? )";
     private static final String SQL_QUERY_DELETE = "DELETE FROM newsletter_sending WHERE id_sending = ? ";
     private static final String SQL_QUERY_SELECT = "SELECT id_newsletter, date_sending, subscriber_count, html, email_subject FROM newsletter_sending WHERE id_sending = ? ";
     private static final String SQL_QUERY_SELECT_LAST_SENDIND_BY_NEWSLETTER = " SELECT id_sending, id_newsletter, date_sending, subscriber_count, html, email_subject FROM newsletter_sending WHERE id_newsletter = ? ORDER BY date_sending DESC";
     private static final String SQL_QUERY_SELECT_ALL_SENDINDS = "SELECT id_sending, id_newsletter, date_sending, subscriber_count, html, email_subject FROM newsletter_sending ORDER BY date_sending DESC";
     private static final String SQL_QUERY_UPDATE = "UPDATE newsletter_sending SET date_sending = ? WHERE id_sending = ?";
     private static final String SQL_QUERY_CHECK_PRIMARY_KEY = "SELECT id_sending FROM newsletter_sending WHERE id_sending = ?";
-    private static final String SQL_QUERY_NEW_PRIMARY_KEY = "SELECT max(id_sending) FROM newsletter_sending ";
     private static final String SQL_QUERY_COUNT_SENDINGS_BY_NEWSLETTER = "SELECT id_newsletter, COUNT(*), SUM( CASE WHEN date_sending >= ? THEN 1 ELSE 0 END ), MAX( date_sending ) FROM newsletter_sending GROUP BY id_newsletter";
 
     /**
@@ -71,18 +71,19 @@ public class SendingNewsLetterDAO implements ISendingNewsLetterDAO
      */
     public void insert( SendingNewsLetter sending, Plugin plugin )
     {
-        int nNewPrimaryKey = newPrimaryKey( plugin );
-        sending.setId( nNewPrimaryKey );
-
-        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_INSERT, plugin ) )
+        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_INSERT, Statement.RETURN_GENERATED_KEYS, plugin ) )
         {
-            daoUtil.setInt( 1, sending.getId( ) );
-            daoUtil.setInt( 2, sending.getNewsLetterId( ) );
-            daoUtil.setTimestamp( 3, sending.getDate( ) );
-            daoUtil.setInt( 4, sending.getCountSubscribers( ) );
-            daoUtil.setString( 5, sending.getHtml( ) );
-            daoUtil.setString( 6, sending.getEmailSubject( ) );
+            daoUtil.setInt( 1, sending.getNewsLetterId( ) );
+            daoUtil.setTimestamp( 2, sending.getDate( ) );
+            daoUtil.setInt( 3, sending.getCountSubscribers( ) );
+            daoUtil.setString( 4, sending.getHtml( ) );
+            daoUtil.setString( 5, sending.getEmailSubject( ) );
             daoUtil.executeUpdate( );
+
+            if ( daoUtil.nextGeneratedKey( ) )
+            {
+                sending.setId( daoUtil.getGeneratedKeyInt( 1 ) );
+            }
         }
     }
 
@@ -171,28 +172,6 @@ public class SendingNewsLetterDAO implements ISendingNewsLetterDAO
             daoUtil.executeQuery( );
 
             return daoUtil.next( );
-        }
-    }
-
-    /**
-     * Generate a new primary key to add a new sending
-     *
-     * @param plugin
-     *            the Plugin
-     * @return the primary key
-     */
-    int newPrimaryKey( Plugin plugin )
-    {
-        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_NEW_PRIMARY_KEY, plugin ) )
-        {
-            daoUtil.executeQuery( );
-
-            int nKey = 1;
-            if ( daoUtil.next( ) )
-            {
-                nKey = daoUtil.getInt( 1 ) + 1;
-            }
-            return nKey;
         }
     }
 
