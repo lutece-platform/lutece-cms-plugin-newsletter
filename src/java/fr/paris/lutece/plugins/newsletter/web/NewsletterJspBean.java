@@ -110,7 +110,9 @@ import fr.paris.lutece.portal.service.security.SecurityTokenHandler;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
 import fr.paris.lutece.portal.service.template.HtmlMarkup;
 import fr.paris.lutece.portal.service.upload.MultipartItem;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.workgroup.AdminWorkgroupService;
 import fr.paris.lutece.portal.util.mvc.admin.MVCAdminJspBean;
@@ -141,6 +143,7 @@ import fr.paris.lutece.util.url.UrlItem;
 @Controller( controllerJsp = NewsletterJspBean.CONTROLLER_JSP, controllerPath = NewsletterJspBean.CONTROLLER_PATH, right = NewsletterJspBean.RIGHT_NEWSLETTER_MANAGEMENT, securityTokenEnabled = true )
 public class NewsletterJspBean extends MVCAdminJspBean
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     /**
      * The right used for managing newsletters
      */
@@ -1803,7 +1806,7 @@ public class NewsletterJspBean extends MVCAdminJspBean
             }
             catch( IOException | CsvException e )
             {
-                AppLogService.error( "Unable to read the csv file of the subscribers: {}", e.getMessage( ), e );
+                LOGGER.error( "The csv file of the subscribers cannot be read: {}", RepeatedErrorLog.describe( e ) );
 
                 return redirectMessage( request, MESSAGE_CSV_FILE_EMPTY_OR_NOT_VALID_EMAILS );
             }
@@ -2710,11 +2713,11 @@ public class NewsletterJspBean extends MVCAdminJspBean
         }
         catch( FileNotFoundException e )
         {
-            AppLogService.error( "plugin-newsletter - CSS '{}' not found ! {}", strFileName, e.getMessage( ), e );
+            LOGGER.error( "plugin-newsletter - CSS '{}' not found", strFileName, e );
         }
         catch( IOException e )
         {
-            AppLogService.error( "plugin-newsletter - error when reading CSS '{}' ! {}", strFileName, e.getMessage( ), e );
+            LOGGER.error( "plugin-newsletter - error when reading CSS '{}'", strFileName, e );
         }
 
         return sbSource.toString( );

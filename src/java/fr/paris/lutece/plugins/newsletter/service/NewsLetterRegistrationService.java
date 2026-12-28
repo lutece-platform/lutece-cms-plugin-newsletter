@@ -74,7 +74,8 @@ import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.plugin.PluginService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
 import fr.paris.lutece.portal.service.template.HtmlMarkup;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.util.html.HtmlTemplate;
 import fr.paris.lutece.util.string.StringUtil;
@@ -86,6 +87,7 @@ import fr.paris.lutece.util.url.UrlItem;
 @ApplicationScoped
 public class NewsLetterRegistrationService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String PARAMETER_TOS = "tos";
     private static final String TEMPLATE_CONFIRM_MAIL = "admin/plugins/newsletter/confirm_mail.html";
     private static final String CONFIRM_MAIL_CSS = "admin/plugins/newsletter/confirm_mail_css.html";
@@ -328,7 +330,7 @@ public class NewsLetterRegistrationService
                 }
                 catch( NumberFormatException nfe )
                 {
-                    AppLogService.error( "NewsLetterRegistrationService.doConfirmSubscribe() {}", nfe.getMessage( ), nfe );
+                    LOGGER.debug( "The id of a newsletter to confirm is not a number" );
                 }
             }
 

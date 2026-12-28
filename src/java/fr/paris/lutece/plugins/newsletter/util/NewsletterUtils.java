@@ -39,7 +39,8 @@ import fr.paris.lutece.plugins.resource.loader.ResourceNotFoundException;
 import fr.paris.lutece.portal.service.html.EncodingService;
 import fr.paris.lutece.portal.service.i18n.I18nService;
 import fr.paris.lutece.portal.service.plugin.Plugin;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.util.string.StringUtil;
@@ -59,6 +60,7 @@ import java.util.Optional;
  */
 public final class NewsletterUtils
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String PROPERTY_PATH_TEMPLATES = "path.templates";
 
     /**
@@ -97,7 +99,7 @@ public final class NewsletterUtils
         }
         catch( ResourceNotFoundException e )
         {
-            AppLogService.error( "The file {} of the newsletter template {} is missing from the file system", strTemplatePathName, nTemplateId );
+            LOGGER.error( "The file {} of the newsletter template {} is missing from the file system", strTemplatePathName, nTemplateId );
 
             return null;
         }

@@ -33,7 +33,8 @@
  */
 package fr.paris.lutece.plugins.newsletter.util;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 
 import java.io.ByteArrayInputStream;
@@ -58,6 +59,7 @@ import org.w3c.tidy.Tidy;
  */
 public class HtmlDomDocNewsletter
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     public static final String CONSTANT_STATIC_URL = "https?://[^/]+/";
     public static final String CONSTANT_PROTOCOL_DELIMITER = ":";
 
@@ -148,7 +150,7 @@ public class HtmlDomDocNewsletter
         }
         catch( UnsupportedEncodingException e )
         {
-            AppLogService.error( "Error when parsing Html document (Newsletter) : UnsupportedEncodingException ({})", strEncoding, e );
+            LOGGER.error( "Error when parsing Html document (Newsletter) : UnsupportedEncodingException ({})", strEncoding, e );
         }
 
         _strBaseUrl = ( strBaseUrl == null ) ? "" : strBaseUrl;
@@ -215,13 +217,13 @@ public class HtmlDomDocNewsletter
         }
         catch( TransformerConfigurationException e )
         {
-            AppLogService.error( e.getMessage( ) );
+            LOGGER.error( "The content of a newsletter cannot be written in HTML", e );
 
             return null;
         }
         catch( TransformerException e )
         {
-            AppLogService.error( e.getMessage( ) );
+            LOGGER.error( "The content of a newsletter cannot be written in HTML", e );
 
             return null;
         }

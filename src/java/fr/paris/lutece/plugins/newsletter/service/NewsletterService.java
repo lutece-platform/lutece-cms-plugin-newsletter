@@ -56,7 +56,8 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.CryptoService;
 import fr.paris.lutece.util.ReferenceList;
@@ -101,6 +102,7 @@ import com.opencsv.CSVWriter;
 @ApplicationScoped
 public class NewsletterService implements Serializable
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     /**
      * Name of the bean of this service
      */
@@ -281,11 +283,11 @@ public class NewsletterService implements Serializable
         }
         catch( UnsupportedEncodingException e )
         {
-            AppLogService.error( e );
+            LOGGER.error( "The export of the subscribers of the newsletter {} failed", nNewsletterId, e );
         }
         catch( IOException e )
         {
-            AppLogService.error( e );
+            LOGGER.error( "The export of the subscribers of the newsletter {} failed", nNewsletterId, e );
         }
 
         return byteSubscribersList;
@@ -498,7 +500,7 @@ public class NewsletterService implements Serializable
         }
         catch( ResourceNotFoundException e )
         {
-            AppLogService.error( "The folder {} of the newsletter templates cannot be read", strPath, e );
+            LOGGER.error( "The folder {} of the newsletter templates cannot be read", strPath, e );
 
             return listFiles;
         }
