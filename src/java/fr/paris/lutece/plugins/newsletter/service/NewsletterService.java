@@ -76,6 +76,7 @@ import java.net.URL;
 import java.net.URLDecoder;
 import java.text.MessageFormat;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -175,6 +176,27 @@ public class NewsletterService implements Serializable
      */
     public void sendMail( NewsLetter newsletter, String strObject, String strBaseUrl, HtmlTemplate templateNewsletter, Collection<Subscriber> listSubscribers )
     {
+        sendMail( newsletter, strObject, strBaseUrl, templateNewsletter, listSubscribers, new AtomicInteger( ) );
+    }
+
+    /**
+     * Send the newsletter to a list of subscribers
+     * 
+     * @param newsletter
+     *            The newsletter to send
+     * @param strObject
+     *            The email object
+     * @param strBaseUrl
+     *            The baseUrl (can be prod url)
+     * @param templateNewsletter
+     *            The generated template
+     * @param listSubscribers
+     *            The list of subscribers (date and id can be null, only email is used)
+     * @param nSent
+     *            counts the subscribers whose mail is put in the queue, also when the sending stops in the middle
+     */
+    public void sendMail( NewsLetter newsletter, String strObject, String strBaseUrl, HtmlTemplate templateNewsletter, Collection<Subscriber> listSubscribers, AtomicInteger nSent )
+    {
         List<UrlAttachment> urlAttachments = null;
         HtmlTemplate templateNewsletterToUse = templateNewsletter;
         if ( isMhtmlActivated( ) )
@@ -220,6 +242,7 @@ public class NewsletterService implements Serializable
                 MailService.sendMailMultipartHtml( subscriber.getEmail( ), newsletter.getNewsletterSenderName( ), newsletter.getNewsletterSenderMail( ),
                         strObject, strNewsLetterCode, urlAttachments );
             }
+            nSent.incrementAndGet( );
         }
     }
 

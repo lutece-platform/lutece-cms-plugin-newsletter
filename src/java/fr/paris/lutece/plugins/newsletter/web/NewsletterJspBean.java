@@ -53,6 +53,7 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
@@ -1695,15 +1696,16 @@ public class NewsletterJspBean extends MVCAdminJspBean
         HtmlTemplate templateNewsLetter = setHtmlTemplateEmail( newsletter, strBaseUrl, newsletter.getUnsubscribe( ) );
 
         boolean bCompleted = false;
+        AtomicInteger nSent = new AtomicInteger( );
         try
         {
-            _newsletterService.sendMail( newsletter, strObject, strBaseUrl, templateNewsLetter, list );
+            _newsletterService.sendMail( newsletter, strObject, strBaseUrl, templateNewsLetter, list, nSent );
             bCompleted = true;
         }
         finally
         {
             // a sending stopped in the middle has already reached some of the subscribers
-            logAdminBulkAction( AccessLoggerConstants.EVENT_TYPE_ACTION, "newsletter.sendNewsletter", list.size( ), list.size( ), bCompleted,
+            logAdminBulkAction( AccessLoggerConstants.EVENT_TYPE_ACTION, "newsletter.sendNewsletter", list.size( ), nSent.get( ), bCompleted,
                     Map.of( "id_newsletter", nNewsletterId ) );
         }
 
