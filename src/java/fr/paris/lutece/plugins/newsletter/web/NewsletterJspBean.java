@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.newsletter.web;
 
+import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
 import java.io.BufferedReader;
 import java.io.FileNotFoundException;
 import java.io.FileReader;
@@ -740,6 +741,7 @@ public class NewsletterJspBean extends MVCAdminJspBean
         }
 
         _registrationService.doRemoveOldUnconfirmed( );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_ACTION, "newsletter.cleanSubscribers", Map.of( "days", _nConfirmLimit ) );
 
         Object [ ] messages = {
                 Integer.toString( _nConfirmLimit )
@@ -863,6 +865,7 @@ public class NewsletterJspBean extends MVCAdminJspBean
         newsletter.setUnsubscribe( request.getParameter( PARAMETER_NEWSLETTER_UNSUBSCRIBE ) );
 
         NewsLetterHome.create( newsletter, getPlugin( ) );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_CREATE, "newsletter.createNewsletter", Map.of( "id_newsletter", newsletter.getId( ) ) );
 
         return redirectView( request, VIEW_MANAGE_NEWSLETTERS );
     }
@@ -1054,6 +1057,7 @@ public class NewsletterJspBean extends MVCAdminJspBean
         newsletter.setWorkgroup( strWorkGroup );
 
         NewsLetterHome.update( newsletter, getPlugin( ) );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "newsletter.modifyNewsletter", Map.of( "id_newsletter", newsletter.getId( ) ) );
 
         return redirectView( request, VIEW_MANAGE_NEWSLETTERS );
     }
@@ -1137,6 +1141,8 @@ public class NewsletterJspBean extends MVCAdminJspBean
         if ( subscriber != null )
         {
             _newsletterService.removeSubscriberFromNewsletter( subscriber, newsletter.getId( ), getPlugin( ) );
+            logAdminAction( AccessLoggerConstants.EVENT_TYPE_DELETE, "newsletter.removeSubscriber",
+                    Map.of( "id_newsletter", newsletter.getId( ), "id_subscriber", subscriber.getId( ) ) );
         }
 
         return redirect( request, VIEW_MANAGE_SUBSCRIBERS, PARAMETER_NEWSLETTER_ID, newsletter.getId( ) );
@@ -1161,14 +1167,28 @@ public class NewsletterJspBean extends MVCAdminJspBean
 
         if ( ArrayUtils.isNotEmpty( _multiSelectionValues ) )
         {
-            for ( String strId : _multiSelectionValues )
+            int nDone = 0;
+            boolean bCompleted = false;
+            try
             {
-                Subscriber subscriber = StringUtils.isNumeric( strId ) ? SubscriberHome.findByPrimaryKey( Integer.parseInt( strId ), getPlugin( ) ) : null;
-
-                if ( subscriber != null )
+                for ( String strId : _multiSelectionValues )
                 {
-                    _newsletterService.removeSubscriberFromNewsletter( subscriber, newsletter.getId( ), getPlugin( ) );
+                    Subscriber subscriber = StringUtils.isNumeric( strId ) ? SubscriberHome.findByPrimaryKey( Integer.parseInt( strId ), getPlugin( ) ) : null;
+
+                    if ( subscriber != null )
+                    {
+                        _newsletterService.removeSubscriberFromNewsletter( subscriber, newsletter.getId( ), getPlugin( ) );
+                        nDone++;
+                        logAdminAction( AccessLoggerConstants.EVENT_TYPE_DELETE, "newsletter.removeSubscriber",
+                                Map.of( "id_newsletter", newsletter.getId( ), "id_subscriber", subscriber.getId( ) ) );
+                    }
                 }
+                bCompleted = true;
+            }
+            finally
+            {
+                logAdminBulkAction( AccessLoggerConstants.EVENT_TYPE_DELETE, "newsletter.removeSubscribers", _multiSelectionValues.length, nDone, bCompleted,
+                        Map.of( "id_newsletter", newsletter.getId( ) ) );
             }
         }
         _multiSelectionValues = null;
@@ -1244,6 +1264,7 @@ public class NewsletterJspBean extends MVCAdminJspBean
 
         NewsletterTopicHome.removeAllByIdNewsletter( nNewsletterId, getPlugin( ) );
         NewsLetterHome.remove( nNewsletterId, getPlugin( ) );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_DELETE, "newsletter.removeNewsletter", Map.of( "id_newsletter", nNewsletterId, "subscriptions", list.size( ) ) );
 
         return redirectView( request, VIEW_MANAGE_NEWSLETTERS );
     }
@@ -1324,6 +1345,7 @@ public class NewsletterJspBean extends MVCAdminJspBean
         }
 
         removeSending( newsletter, Integer.parseInt( strSendingNewsletterId ) );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_DELETE, "newsletter.removeSending", Map.of( "id_newsletter", newsletter.getId( ), "id_sending", Integer.parseInt( strSendingNewsletterId ) ) );
 
         return redirect( request, VIEW_MANAGE_ARCHIVE, PARAMETER_NEWSLETTER_ID, newsletter.getId( ) );
     }
@@ -1350,6 +1372,7 @@ public class NewsletterJspBean extends MVCAdminJspBean
             if ( StringUtils.isNumeric( strId ) )
             {
                 removeSending( newsletter, Integer.parseInt( strId ) );
+                logAdminAction( AccessLoggerConstants.EVENT_TYPE_DELETE, "newsletter.removeSending", Map.of( "id_newsletter", newsletter.getId( ), "id_sending", Integer.parseInt( strId ) ) );
             }
         }
 
@@ -1671,7 +1694,18 @@ public class NewsletterJspBean extends MVCAdminJspBean
 
         HtmlTemplate templateNewsLetter = setHtmlTemplateEmail( newsletter, strBaseUrl, newsletter.getUnsubscribe( ) );
 
-        _newsletterService.sendMail( newsletter, strObject, strBaseUrl, templateNewsLetter, list );
+        boolean bCompleted = false;
+        try
+        {
+            _newsletterService.sendMail( newsletter, strObject, strBaseUrl, templateNewsLetter, list );
+            bCompleted = true;
+        }
+        finally
+        {
+            // a sending stopped in the middle has already reached some of the subscribers
+            logAdminBulkAction( AccessLoggerConstants.EVENT_TYPE_ACTION, "newsletter.sendNewsletter", list.size( ), list.size( ), bCompleted,
+                    Map.of( "id_newsletter", nNewsletterId ) );
+        }
 
         SendingNewsLetter sending = new SendingNewsLetter( );
         sending.setNewsLetterId( nNewsletterId );
@@ -1819,19 +1853,36 @@ public class NewsletterJspBean extends MVCAdminJspBean
             int nColumnIndex = _nImportEmailColumnIndex;
             Timestamp tToday = new Timestamp( System.currentTimeMillis( ) );
 
-            for ( String [ ] strEmailTemp : tabUsers )
+            int nDone = 0;
+            int nIgnored = 0;
+            boolean bCompleted = false;
+            try
             {
-                if ( strEmailTemp.length <= nColumnIndex )
+                for ( String [ ] strEmailTemp : tabUsers )
                 {
-                    return redirect( request, AdminMessageService.getMessageUrl( request, MESSAGE_COLUMN_INDEX_NOT_EXIST, AdminMessage.TYPE_ERROR ) );
-                }
+                    if ( strEmailTemp.length <= nColumnIndex )
+                    {
+                        return redirect( request, AdminMessageService.getMessageUrl( request, MESSAGE_COLUMN_INDEX_NOT_EXIST, AdminMessage.TYPE_ERROR ) );
+                    }
 
-                String strEmail = strEmailTemp [nColumnIndex];
+                    String strEmail = strEmailTemp [nColumnIndex];
 
-                if ( strEmail != null && StringUtil.checkEmail( strEmail.trim( ) ) )
-                {
-                    importSubscriber( nNewsletterId, strEmail, bImportDelete, tToday );
+                    if ( strEmail != null && StringUtil.checkEmail( strEmail.trim( ) ) )
+                    {
+                        importSubscriber( nNewsletterId, strEmail, bImportDelete, tToday );
+                        nDone++;
+                    }
+                    else
+                    {
+                        nIgnored++;
+                    }
                 }
+                bCompleted = true;
+            }
+            finally
+            {
+                logAdminBulkAction( AccessLoggerConstants.EVENT_TYPE_ACTION, bImportDelete ? "newsletter.importUnsubscriptions" : "newsletter.importSubscribers",
+                        tabUsers.size( ), nDone, bCompleted, Map.of( "id_newsletter", nNewsletterId, "ignored", nIgnored ) );
             }
         }
 

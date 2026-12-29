@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.plugins.newsletter.web;
 
+import java.util.Map;
+import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
 import java.nio.charset.StandardCharsets;
 
 import jakarta.enterprise.context.RequestScoped;
@@ -112,6 +114,7 @@ public class NewsletterExportJspBean extends MVCAdminJspBean
 
         download( new String( _newsletterService.getSubscribersCsvExport( newsletter.getId( ) ), StandardCharsets.UTF_8 ),
                 newsletter.getName( ) + CONSTANT_CSV_FILE_EXTENSION, CONSTANT_CSV_CONTENT_TYPE );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_READ, "newsletter.exportSubscribers", Map.of( "id_newsletter", newsletter.getId( ) ) );
 
         return null;
     }

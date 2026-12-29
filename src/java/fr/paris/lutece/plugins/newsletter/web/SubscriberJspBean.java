@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.newsletter.web;
 
+import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
 import fr.paris.lutece.api.user.User;
 import fr.paris.lutece.plugins.newsletter.business.NewsLetter;
 import fr.paris.lutece.plugins.newsletter.business.Pair;
@@ -410,7 +411,10 @@ public class SubscriberJspBean extends MVCAdminJspBean
 
         for ( Integer nIdNewsletter : listUnsubscribed )
         {
-            if ( _subscriberService.unsubscribe( subscriber.getId( ), nIdNewsletter ) )
+            boolean bSubscriberRemoved = _subscriberService.unsubscribe( subscriber.getId( ), nIdNewsletter );
+            logAdminAction( AccessLoggerConstants.EVENT_TYPE_DELETE, "newsletter.removeSubscriber",
+                    Map.of( "id_newsletter", nIdNewsletter, "id_subscriber", subscriber.getId( ) ) );
+            if ( bSubscriberRemoved )
             {
                 addInfo( INFO_SUBSCRIBER_REMOVED, getLocale( ) );
 
