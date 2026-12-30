@@ -333,7 +333,7 @@ public class SubscriberService
      * @param listIdNewsletters
      *            the identifiers of the newsletters taken into account
      * @param strBaseUrl
-     *            the base url of the site, which the confirmation link points to
+     *            the base url of the site, which the confirmation link points to: the caller checks that it is known, no mail is sent otherwise
      * @param locale
      *            the locale of the email
      * @return false if no subscription of the subscriber to these newsletters awaits his confirmation

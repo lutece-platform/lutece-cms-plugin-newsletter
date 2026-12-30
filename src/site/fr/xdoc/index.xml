@@ -17,6 +17,16 @@
                     des abonnées.
                 </p>
             </subsection>
+            <subsection name="Configuration">
+                <p>
+                    Les liens des courriels ont besoin de l'adresse du site : renseigner lutece.prod.url. Le courriel qui confirme un abonnement
+                    utilise l'adresse de la requête quand son hôte figure dans lutece.security.allowedHosts, sinon l'adresse configurée. Si aucune adresse
+                    n'est connue, l'abonnement reste en attente, son courriel n'est pas envoyé et une erreur est journalisée : la personne remplit de
+                    nouveau le formulaire une fois l'adresse renseignée. Dans le back office, quand lutece.security.allowedHosts est renseigné
+                    et qu'aucune adresse n'est connue, une lettre n'est ni générée, ni testée, ni envoyée, et une confirmation n'est pas renvoyée : un
+                    message l'indique.
+                </p>
+            </subsection>
             <subsection name="Notes de version">
                 <h4>5.1.0</h4>
                 <p>

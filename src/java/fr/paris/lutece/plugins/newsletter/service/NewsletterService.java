@@ -59,6 +59,7 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import fr.paris.lutece.portal.service.util.CryptoService;
 import fr.paris.lutece.util.ReferenceList;
 import fr.paris.lutece.util.file.FileUtil;
@@ -104,6 +105,8 @@ import com.opencsv.CSVWriter;
 public class NewsletterService implements Serializable
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog URL_WARNINGS = new RepeatedErrorLog( LOGGER );
+    private static final String KEY_NEWSLETTER_NOT_SENT = "newsletter.newsletterNotSent";
     /**
      * Name of the bean of this service
      */
@@ -161,7 +164,7 @@ public class NewsletterService implements Serializable
     private transient Instance<INewsletterTopicService> _topicServices;
 
     /**
-     * Send the newsletter to a list of subscribers
+     * Send the newsletter to a list of subscribers. Nothing is sent when the base url is empty: the links of a newsletter already sent cannot be corrected.
      * 
      * @param newsletter
      *            The newsletter to send
@@ -180,7 +183,7 @@ public class NewsletterService implements Serializable
     }
 
     /**
-     * Send the newsletter to a list of subscribers
+     * Send the newsletter to a list of subscribers. Nothing is sent when the base url is empty: the links of a newsletter already sent cannot be corrected.
      * 
      * @param newsletter
      *            The newsletter to send
@@ -197,6 +200,13 @@ public class NewsletterService implements Serializable
      */
     public void sendMail( NewsLetter newsletter, String strObject, String strBaseUrl, HtmlTemplate templateNewsletter, Collection<Subscriber> listSubscribers, AtomicInteger nSent )
     {
+        if ( StringUtils.isBlank( strBaseUrl ) )
+        {
+            URL_WARNINGS.warnWithoutException( KEY_NEWSLETTER_NOT_SENT, "The url of the site is not known, the newsletters are not sent. Set lutece.prod.url." );
+
+            return;
+        }
+
         List<UrlAttachment> urlAttachments = null;
         HtmlTemplate templateNewsletterToUse = templateNewsletter;
         if ( isMhtmlActivated( ) )

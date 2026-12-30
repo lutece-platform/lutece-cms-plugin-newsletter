@@ -7,6 +7,10 @@ This plugin allows to build a newsletter from the latest documents published on 
 
 It also manages the subscription and unsubscribe procedures and the list of subscribers.
 
+##Configuration
+
+The links of the mails need the url of the site: set lutece.prod.url. The mail that confirms a subscription uses the url of the request when its host is listed in lutece.security.allowedHosts, otherwise the configured url. When no url is known, the subscription is kept waiting, its mail is not sent and an error is logged: the person fills in the form again once the url is set. In the back office, when lutece.security.allowedHosts is set and no url is known, a newsletter is neither generated, tested nor sent, and a confirmation is not sent again: a message says so.
+
 
 [Maven documentation and reports](http://dev.lutece.paris.fr/plugins/plugin-newsletter/)
 

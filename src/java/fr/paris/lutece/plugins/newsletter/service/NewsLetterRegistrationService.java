@@ -77,6 +77,7 @@ import fr.paris.lutece.portal.service.template.HtmlMarkup;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import fr.paris.lutece.util.html.HtmlTemplate;
 import fr.paris.lutece.util.string.StringUtil;
 import fr.paris.lutece.util.url.UrlItem;
@@ -88,6 +89,8 @@ import fr.paris.lutece.util.url.UrlItem;
 public class NewsLetterRegistrationService
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog URL_ERRORS = new RepeatedErrorLog( LOGGER );
+    private static final String KEY_CONFIRMATION_NOT_SENT = "newsletter.confirmationNotSent";
     private static final String PARAMETER_TOS = "tos";
     private static final String TEMPLATE_CONFIRM_MAIL = "admin/plugins/newsletter/confirm_mail.html";
     private static final String CONFIRM_MAIL_CSS = "admin/plugins/newsletter/confirm_mail_css.html";
@@ -175,16 +178,14 @@ public class NewsLetterRegistrationService
                         new Timestamp( new Date( ).getTime( ) ), _plugin );
             }
 
-            if ( properties.isValidationActive( ) )
-            {
-                sendConfirmationMail( subscriber, arrayNewsletters, AppPathService.getBaseUrl( request ), getLocale( request ), request.getLocale( ) );
-            }
-
             String strMessage;
 
             if ( properties.isValidationActive( ) )
             {
-                strMessage = NewsLetterConstants.PROPERTY_SUBSCRIPTION_OK_ALERT_MESSAGE_CONFIRM;
+                // the subscription is kept when the mail is not sent: the person may ask for the mail again with the same form
+                strMessage = sendConfirmationMail( subscriber, arrayNewsletters, AppPathService.getTrustedBaseUrl( request ), getLocale( request ),
+                        request.getLocale( ) ) ? NewsLetterConstants.PROPERTY_SUBSCRIPTION_OK_ALERT_MESSAGE_CONFIRM
+                                : NewsLetterConstants.PROPERTY_SUBSCRIPTION_OK_ALERT_MESSAGE_MAIL_NOT_SENT;
             }
             else
             {
@@ -207,21 +208,30 @@ public class NewsLetterRegistrationService
 
     /**
      * Sends to a subscriber the email asking him to confirm his subscriptions: a new validation key is generated and the email holds the link that
-     * confirms the subscriptions to the given newsletters with this key
+     * confirms the subscriptions to the given newsletters with this key. Without the url of the site, no mail is sent and no key is created.
      *
      * @param subscriber
      *            the subscriber
      * @param arrayNewsletterIds
      *            the identifiers of the newsletters to confirm
      * @param strBaseUrl
-     *            the base url of the site, which the confirmation link points to
+     *            the base url of the site, which the confirmation link points to, or null or an empty string when it is not known
      * @param locale
      *            the locale of the email
      * @param localeTitle
      *            the locale of the title of the email
+     * @return false if the url of the site is not known: the mail is not sent
      */
-    public void sendConfirmationMail( Subscriber subscriber, String [ ] arrayNewsletterIds, String strBaseUrl, Locale locale, Locale localeTitle )
+    public boolean sendConfirmationMail( Subscriber subscriber, String [ ] arrayNewsletterIds, String strBaseUrl, Locale locale, Locale localeTitle )
     {
+        if ( StringUtils.isBlank( strBaseUrl ) )
+        {
+            URL_ERRORS.errorWithoutException( KEY_CONFIRMATION_NOT_SENT,
+                    "The url of the site is not known, the mails that confirm a subscription are not sent. Set lutece.prod.url." );
+
+            return false;
+        }
+
         int nAlea = RANDOM.nextInt( );
         AwaitingActivationHome.create( subscriber.getId( ), nAlea, _plugin );
 
@@ -248,6 +258,8 @@ public class NewsLetterRegistrationService
         MailService.sendMailHtml( subscriber.getEmail( ), NewsLetterConstants.PROPERTY_CONFIRM_MAIL_SENDER_NAME,
                 NewsLetterConstants.PROPERTY_CONFIRM_MAIL_SENDER_ADDRESS, I18nService.getLocalizedString( PROPERTY_MESSAGE_CONFIRM_MAIL_TITLE, localeTitle ),
                 template.getHtml( ) );
+
+        return true;
     }
 
     /**

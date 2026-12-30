@@ -384,6 +384,7 @@ public class NewsletterJspBean extends MVCAdminJspBean
     private static final String MESSAGE_WRONG_EMAIL = "newsletter.message.wrongEmail";
     private static final String MESSAGE_WRONG_EMAIL_SENDER = "newsletter.message.wrongEmailSender";
     private static final String MESSAGE_WRONG_DATE_LAST_SEND = "newsletter.message.wrongDateLastSend";
+    private static final String MESSAGE_SITE_URL_UNKNOWN = "newsletter.message.siteUrlUnknown";
     private static final String MESSAGE_SENDING_EMPTY_NOT_ALLOWED = "newsletter.message.sendingEmptyNotAllowed";
     private static final String MESSAGE_NO_TEMPLATE = "newsletter.message.noTemplate";
     private static final String MESSAGE_OBJECT_NOT_SPECIFIED = "newsletter.message.noObjectSpecified";
@@ -897,6 +898,13 @@ public class NewsletterJspBean extends MVCAdminJspBean
         }
 
         String strBaseUrl = AppPathService.getProdUrl( request );
+
+        // the url is written in the content, then saved with it: the links would stay without host once the url is configured
+        if ( StringUtils.isBlank( strBaseUrl ) && ( request.getParameter( PARAMETER_GENERATE ) != null || hasBaseUrlMarker( newsletter.getHtml( ) ) ) )
+        {
+            return redirectMessage( request, MESSAGE_SITE_URL_UNKNOWN );
+        }
+
         String strPathImageTemplate = _newsletterService.getImageFolderPath( AppPathService.getBaseUrl( request ) );
 
         int nTemplateNewsLetterId = newsletter.getNewsLetterTemplateId( );
@@ -1567,12 +1575,19 @@ public class NewsletterJspBean extends MVCAdminJspBean
             return redirectMessage( request, strErrorMessage );
         }
 
+        String strBaseUrl = AppPathService.getProdUrl( request );
+
+        if ( StringUtils.isBlank( strBaseUrl ) )
+        {
+            return redirectMessage( request, MESSAGE_SITE_URL_UNKNOWN );
+        }
+
         SendingNewsLetter lastSending = SendingNewsLetterHome.findLastSendingForNewsletterId( nNewsletterId, getPlugin( ) );
 
         String strMessage = MESSAGE_CONFIRM_SEND_NEWSLETTER;
         // the sending stores the whole e-mail: compare it with the e-mail the newsletter would give now
         if ( ( lastSending != null ) && ( lastSending.getHtml( ) != null )
-                && lastSending.getHtml( ).equals( setHtmlTemplateEmail( newsletter, AppPathService.getProdUrl( request ), newsletter.getUnsubscribe( ) ).getHtml( ) ) )
+                && lastSending.getHtml( ).equals( setHtmlTemplateEmail( newsletter, strBaseUrl, newsletter.getUnsubscribe( ) ).getHtml( ) ) )
         {
             strMessage = MESSAGE_FRAGMENT_NO_CHANGE;
         }
@@ -1611,6 +1626,11 @@ public class NewsletterJspBean extends MVCAdminJspBean
             return redirectMessage( request, MESSAGE_SENDING_EMPTY_NOT_ALLOWED );
         }
 
+        if ( StringUtils.isBlank( AppPathService.getProdUrl( request ) ) )
+        {
+            return redirectMessage( request, MESSAGE_SITE_URL_UNKNOWN );
+        }
+
         UrlItem urlItem = new UrlItem( getActionUrl( ACTION_TEST_NEWSLETTER ) );
         urlItem.addParameter( PARAMETER_NEWSLETTER_ID, newsletter.getId( ) );
 
@@ -1647,6 +1667,12 @@ public class NewsletterJspBean extends MVCAdminJspBean
 
         String strObject = I18nService.getLocalizedString( PROPERTY_TEST_SUBJECT, getLocale( ) ) + newsletter.getName( ) + "]" + newsletter.getTestSubject( );
         String strBaseUrl = AppPathService.getProdUrl( request );
+
+        if ( StringUtils.isBlank( strBaseUrl ) )
+        {
+            return redirectMessage( request, MESSAGE_SITE_URL_UNKNOWN );
+        }
+
         HtmlTemplate templateNewsLetter = setHtmlTemplateEmail( newsletter, strBaseUrl, newsletter.getUnsubscribe( ) );
 
         _newsletterService.sendMail( newsletter, strObject, strBaseUrl, templateNewsLetter, convertToList( newsletter.getTestRecipients( ) ) );
@@ -1689,6 +1715,11 @@ public class NewsletterJspBean extends MVCAdminJspBean
 
         String strObject = StringUtils.defaultIfEmpty( request.getParameter( PARAMETER_NEWSLETTER_OBJECT ), newsletter.getName( ) );
         String strBaseUrl = AppPathService.getProdUrl( request );
+
+        if ( StringUtils.isBlank( strBaseUrl ) )
+        {
+            return redirectMessage( request, MESSAGE_SITE_URL_UNKNOWN );
+        }
 
         Collection<Subscriber> list = SubscriberHome.findSubscribersForSending( nNewsletterId,
                 _nLimitMinSubscriber, _nLimitMaxSubscriber, getPlugin( ) );
@@ -2526,6 +2557,19 @@ public class NewsletterJspBean extends MVCAdminJspBean
     private String redirectMessage( HttpServletRequest request, String strMessageKey )
     {
         return redirect( request, AdminMessageService.getMessageUrl( request, strMessageKey, AdminMessage.TYPE_STOP ) );
+    }
+
+    /**
+     * Tells whether a content still holds a marker to replace by the url of the site
+     *
+     * @param strHtml
+     *            the content, may be null
+     * @return true if it holds a marker
+     */
+    private static boolean hasBaseUrlMarker( String strHtml )
+    {
+        return StringUtils.contains( strHtml, NewsLetterConstants.MARK_BASE_URL )
+                || StringUtils.contains( strHtml, NewsLetterConstants.WEBAPP_PATH_FOR_LINKSERVICE );
     }
 
     /**

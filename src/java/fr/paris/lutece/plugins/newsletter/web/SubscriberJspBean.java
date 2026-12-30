@@ -195,6 +195,7 @@ public class SubscriberJspBean extends MVCAdminJspBean
     private static final String MESSAGE_ALREADY_SUBSCRIBED_TO_ALL = "newsletter.message.error.alreadySubscribedToAll";
     private static final String MESSAGE_FIELD_EMAIL_VALID = "newsletter.message.fieldEmailValid";
     private static final String MESSAGE_NO_NEWSLETTER_SELECTED = "newsletter.message.error.noNewsletterSelected";
+    private static final String MESSAGE_SITE_URL_UNKNOWN = "newsletter.message.siteUrlUnknown";
     private static final String MESSAGE_NOTHING_PENDING = "newsletter.message.error.nothingPending";
     private static final String MESSAGE_NO_SELECTION = "newsletter.message.error.noSubscriberSelected";
     private static final String MESSAGE_STATUS_NOT_CHANGED = "newsletter.message.error.statusNotChanged";
@@ -484,7 +485,14 @@ public class SubscriberJspBean extends MVCAdminJspBean
             case OPERATION_SUBSCRIBE:
                 return doSubscribe( request, listSubscribers.get( 0 ), listIdNewsletters );
             case OPERATION_RESEND_CONFIRMATION:
-                if ( _subscriberService.resendConfirmation( listSubscribers.get( 0 ), listIdNewsletters, AppPathService.getProdUrl( request ), getLocale( ) ) )
+            {
+                String strBaseUrl = AppPathService.getProdUrl( request );
+
+                if ( StringUtils.isBlank( strBaseUrl ) )
+                {
+                    addError( MESSAGE_SITE_URL_UNKNOWN, getLocale( ) );
+                }
+                else if ( _subscriberService.resendConfirmation( listSubscribers.get( 0 ), listIdNewsletters, strBaseUrl, getLocale( ) ) )
                 {
                     addInfo( INFO_CONFIRMATION_SENT, getLocale( ) );
                 }
@@ -493,6 +501,7 @@ public class SubscriberJspBean extends MVCAdminJspBean
                     addError( MESSAGE_NOTHING_PENDING, getLocale( ) );
                 }
                 break;
+            }
             default:
                 return redirect( request, AdminMessageService.getMessageUrl( request, Messages.USER_ACCESS_DENIED, AdminMessage.TYPE_STOP ) );
         }
@@ -650,10 +659,18 @@ public class SubscriberJspBean extends MVCAdminJspBean
             addInfo( listAdded.size( ) == 1 ? INFO_SUBSCRIPTION_ADDED : INFO_SUBSCRIPTIONS_ADDED, getLocale( ) );
         }
 
-        if ( bSendConfirmation && !listAdded.isEmpty( )
-                && _subscriberService.resendConfirmation( subscriber, listAdded, AppPathService.getProdUrl( request ), getLocale( ) ) )
+        if ( bSendConfirmation && !listAdded.isEmpty( ) )
         {
-            addInfo( INFO_CONFIRMATION_SENT, getLocale( ) );
+            String strBaseUrl = AppPathService.getProdUrl( request );
+
+            if ( StringUtils.isBlank( strBaseUrl ) )
+            {
+                addError( MESSAGE_SITE_URL_UNKNOWN, getLocale( ) );
+            }
+            else if ( _subscriberService.resendConfirmation( subscriber, listAdded, strBaseUrl, getLocale( ) ) )
+            {
+                addInfo( INFO_CONFIRMATION_SENT, getLocale( ) );
+            }
         }
     }
 
