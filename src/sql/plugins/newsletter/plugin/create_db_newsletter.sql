@@ -1,5 +1,5 @@
 -- liquibase formatted sql
--- The changeset create_db_newsletter.sql-rev1.sql was removed (LUT-36181): its id must never be reused in this file
+-- The changesets create_db_newsletter.sql-rev1.sql (LUT-36181) and create_db_newsletter.sql-rev2.sql were removed: their ids must never be reused in this file
 -- changeset newsletter:create_db_newsletter.sql
 -- preconditions onFail:MARK_RAN onError:WARN
 --
@@ -61,12 +61,15 @@ CREATE TABLE newsletter_sending (
 
 --
 -- Table structure for table newsletter_subscriber_details
+-- A suspended subscriber keeps its subscriptions but receives no newsletter (status 1 active, 0 suspended)
 --
 
 DROP TABLE IF EXISTS newsletter_subscriber_details;
 CREATE TABLE newsletter_subscriber_details (
   id_subscriber INT AUTO_INCREMENT NOT NULL,
   email VARCHAR(100) DEFAULT NULL,
+  status SMALLINT DEFAULT 1 NOT NULL,
+  date_status_update TIMESTAMP NULL,
   PRIMARY KEY (id_subscriber)
 );
 CREATE INDEX index_subscriber ON newsletter_subscriber_details (email);
@@ -85,6 +88,7 @@ CREATE TABLE newsletter_subscriber (
   PRIMARY KEY (id_newsletter,id_subscriber)
 );
 CREATE INDEX index_newsletter_subscriber ON newsletter_subscriber (id_subscriber);
+CREATE INDEX index_newsletter_subscriber_confirmed ON newsletter_subscriber (id_newsletter, confirmed);
 
 --
 -- Table structure for table newsletter_awaiting_confirmation
@@ -100,13 +104,16 @@ CREATE TABLE newsletter_awaiting_confirmation (
 
 --
 -- Table structure for table newsletter_properties
+-- editor: the editor of the composition of the newsletters, grapesjs (the visual email builder shipped with the plugin), lutece (the rich text
+-- editor of the back office of the site) or the name of a rich text editor of the back office
 --
 
 DROP TABLE IF EXISTS newsletter_properties;
 CREATE TABLE newsletter_properties (
   validation_activated INT DEFAULT '1' NOT NULL,
   captcha_activated INT DEFAULT '1' NOT NULL,
-  tos long VARCHAR 
+  tos long VARCHAR,
+  editor VARCHAR(50) DEFAULT 'grapesjs' NOT NULL
 );
 
 --
@@ -149,13 +156,3 @@ CREATE TABLE newsletter_portlet_subscribe (
 	id_newsletter INT DEFAULT '0' NOT NULL,  
 	PRIMARY KEY (id_portlet,id_newsletter)
 );
-
--- changeset newsletter:create_db_newsletter.sql-rev2.sql
--- preconditions onFail:MARK_RAN onError:WARN
--- precondition-sql-check expectedResult:0 SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = database() AND table_name = 'newsletter_subscriber_details' AND column_name = 'status'
---
--- A subscriber can be suspended: it keeps its subscriptions but receives no newsletter (status 1 active, 0 suspended)
---
-ALTER TABLE newsletter_subscriber_details ADD COLUMN status SMALLINT DEFAULT 1 NOT NULL;
-ALTER TABLE newsletter_subscriber_details ADD COLUMN date_status_update TIMESTAMP NULL;
-CREATE INDEX index_newsletter_subscriber_confirmed ON newsletter_subscriber (id_newsletter, confirmed);
