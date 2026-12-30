@@ -29,8 +29,8 @@
             <subsection name="Release notes">
                 <h4>5.1.0</h4>
                 <p>
-                    Upgrade from 5.0.0: the scripts update_db_newsletter-5.0.0-5.1.0.sql and update_db_core_newsletter-5.0.0-5.1.0.sql bring a
-                    database installed with 5.0.0 to the schema of 5.1.0 (they change nothing on a database that already has it):
+                    Upgrade from 5.0.0 or 5.1.0: the scripts update_db_newsletter-5.1.0-5.1.1.sql and update_db_core_newsletter-5.1.0-5.1.1.sql bring a
+                    database of these versions to the schema of 5.1.1 (they change nothing on a database that already has it):
                 </p>
                 <ul>
                     <li>the column template_file_key of newsletter_template is renamed template_name. A template is now the name of a file of the

@@ -30,8 +30,8 @@
             <subsection name="Notes de version">
                 <h4>5.1.0</h4>
                 <p>
-                    Montée de version depuis la 5.0.0 : les scripts update_db_newsletter-5.0.0-5.1.0.sql et update_db_core_newsletter-5.0.0-5.1.0.sql
-                    amènent une base installée en 5.0.0 au schéma de la 5.1.0 (ils ne changent rien sur une base qui l'a déjà) :
+                    Montée de version depuis la 5.0.0 ou la 5.1.0 : les scripts update_db_newsletter-5.1.0-5.1.1.sql et update_db_core_newsletter-5.1.0-5.1.1.sql
+                    amènent une base de ces versions au schéma de la 5.1.1 (ils ne changent rien sur une base qui l'a déjà) :
                 </p>
                 <ul>
                     <li>la colonne template_file_key de newsletter_template est renommée template_name. Un modèle est désormais le nom d'un fichier
